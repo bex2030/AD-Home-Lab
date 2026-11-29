@@ -1,138 +1,52 @@
 # AD-Home-Lab
 
-## Download the Project
+## Objective
 
-Download and extract the project on the **Windows Server 2022** VM. Run the deployment scripts from **Windows PowerShell as Administrator**.
+Build a Windows-based Active Directory home lab to practice deploying and administering a domain, reviewing SMB share permissions, and analyzing how account settings and nested groups affect security.
 
-If the server has internet access during setup, download the project with PowerShell:
+## Overview
 
-```powershell
-Invoke-WebRequest ` -Uri "https://github.com/bex2030/AD-Home-Lab/archive/refs/heads/main.zip" ` -OutFile "$env:USERPROFILE\Desktop\AD-Home-Lab.zip"
-```
+AD-Home-Lab uses PowerShell scripts to deploy the `cyber.local` domain on Windows Server 2022. The environment includes one domain-joined Windows 10 workstation and one standalone Windows 10 workstation for lab assessments.
 
-You can also [download the ZIP](https://github.com/bex2030/AD-Home-Lab/archive/refs/heads/main.zip) on your host machine and copy it to the server VM.
+The project covers Active Directory users, groups, organizational units, SMB shares, and Kerberos service accounts. The scenarios illustrate credential exposure, password reuse, inherited administrative privileges, Kerberoasting, and AS-REP Roasting. BloodHound visualizes the directory relationships behind those privileges.
 
-1. Open the desktop on the Windows Server VM.
-2. Right-click `AD-Home-Lab.zip` and select **Extract All**.
-3. Open the extracted folder and locate `0-Rename-Server.ps1`.
-4. Copy the path of the folder containing the scripts.
-5. Open **Windows PowerShell as Administrator** and change to that folder:
+## Table of Contents
 
-```powershell
-Set-Location "PASTE_THE_EXTRACTED_FOLDER_PATH_HERE"
-```
-
-## Deployment
-
-Run the scripts on the **Windows Server VM** in the order below.
-
-### 1. Rename the server
-
-```powershell
-.\0-Rename-Server.ps1
-```
-
-The script renames the server to `DC-01` and restarts it. After the restart, sign in, reopen elevated PowerShell, and return to the extracted folder.
-
-### 2. Install Active Directory Domain Services
-
-```powershell
-.\01-Install-ADDS.ps1
-```
-
-The script installs AD DS and creates the `cyber.local` domain. After the server restarts, sign in with the domain administrator account, reopen elevated PowerShell, and return to the extracted folder.
-
-### 3. Create the Active Directory objects and SMB shares
-
-Run these scripts **one at a time**, in this order. Check the output of each script before continuing.
-
-```powershell
-.\02-Create-OUs.ps1
-.\03-Create-Users.ps1
-.\04-Create-Groups.ps1
-.\05-Create-ServiceAccounts.ps1
-.\06-Register-SPNs.ps1
-.\07-Add-GroupMembers.ps1
-.\08-Create-SMB-Shares.ps1
-```
-
-The standard deployment ends after the SMB shares are created. Keep Microsoft Defender and Windows Firewall enabled.
-
-## Download Wordlists (Windows)
-
-The project's `Wordlists` folder contains the sample files for the lab:
-
-- `default_credentials.txt`
-- `users.txt`
-- `passwords.txt`
-
-The same folder is available in the extracted project ZIP.
+- [Architecture](#architecture)
+- [Lab Environment](#lab-environment)
+- [Hardware Requirements](#hardware-requirements)
+- [Network Configuration](#network-configuration)
+- [Download the Project](#download-the-project)
+- [Deployment](#deployment)
+- [Windows 10 Workstation Setup](#windows-10-workstation-setup)
+- [Verify the Deployment](#verify-the-deployment)
+- [Active Directory Structure](#active-directory-structure)
+- [Services](#services)
+- [Lab Scenarios](#lab-scenarios)
+- [Tools Used](#tools-used)
+- [Screenshots](#screenshots)
+- [Author](#author)
 
 ## Architecture
 
 ![Architecture](Screenshots/AD-Architecture.png)
 
-## Overview
-
-AD-Home-Lab is a PowerShell-based Active Directory lab built with **one Windows Server 2022 VM and two Windows 10 VMs**.
-
-The server hosts the `cyber.local` domain. The first Windows 10 VM is a domain-joined workstation. The second Windows 10 VM is a standalone assessment workstation.
-
-The lab demonstrates Active Directory deployment, SMB share permissions, service accounts, Kerberos configuration, and administrative privileges inherited through nested groups.
-
-## Table of Contents
-
-- [Download the Project](#download-the-project)
-- [Deployment](#deployment)
-- [Download Wordlists](#download-wordlists-windows)
-- [Architecture](#architecture)
-- [Overview](#overview)
-- [Features](#features)
-- [Lab Environment](#lab-environment)
-- [Hardware Requirements](#hardware-requirements)
-- [Virtual Machine Resources](#virtual-machine-resources)
-- [Network Configuration](#network-configuration)
-- [Domain Information](#domain-information)
-- [Windows 10 Workstation Setup](#windows-10-workstation-setup)
-- [Active Directory Structure](#active-directory-structure)
-- [Services](#services)
-- [Lab Scenario](#lab-scenario)
-- [Attack Scenarios](#attack-scenarios)
-- [Defensive Concepts](#defensive-concepts)
-- [Tools Used](#tools-used)
-- [Learning Outcomes](#learning-outcomes)
-- [Future Improvements](#future-improvements)
-- [Screenshots](#screenshots)
-- [Author](#author)
-
-## Features
-
-- PowerShell scripts for Active Directory deployment
-- Organizational units, domain users, and department security groups
-- One domain-joined Windows client and one standalone Windows assessment workstation
-- Department SMB shares and an IT support note
-- Nested group memberships and inherited administrative privileges
-- Service accounts and Kerberos service principal names
-- BloodHound visualization of Active Directory relationships
-
 ## Lab Environment
 
 | Machine | Operating System | Role | Domain Membership |
 | --- | --- | --- | --- |
-| `DC-01` | Windows Server 2022 | Domain controller, DNS, and SMB file server | Hosts `cyber.local` |
-| `WIN10-01` | Windows 10 Pro or Enterprise | Domain client | `cyber.local` |
+| `DC-01` | Windows Server 2022 | Domain controller, DNS server, and SMB file server | Hosts `cyber.local` |
+| `WIN10-01` | Windows 10 Pro or Enterprise | Domain workstation | Member of `cyber.local` |
 | `WIN10-02` | Windows 10 | Standalone assessment workstation | Workgroup |
+
+| Domain Setting | Value |
+| --- | --- |
+| DNS domain | `cyber.local` |
+| NetBIOS name | `CYBER` |
 
 ## Hardware Requirements
 
-| Component | Suggested Starting Point |
-| --- | --- |
-| CPU | 4 or more host CPU cores |
-| RAM | 16 GB host RAM |
-| Storage | SSD with room for three VM disks and snapshots |
-| Hypervisor | VMware Workstation Pro |
-
-## Virtual Machine Resources
+The reference hypervisor is **VMware Workstation Pro**. A host with 16 GB of RAM and an SSD is a starting point for running the three VMs. Allow enough disk space for the virtual disks and snapshots.
 
 | Machine | vCPU | RAM | Virtual Disk |
 | --- | --- | --- | --- |
@@ -140,45 +54,97 @@ The lab demonstrates Active Directory deployment, SMB share permissions, service
 | `WIN10-01` | 2 | 4 GB | 40 GB |
 | `WIN10-02` | 2 | 4 GB | 60 GB |
 
-The table shows suggested allocations. Host disk usage depends on disk provisioning and snapshots.
-
 ## Network Configuration
 
-| Setting | Configuration |
-| --- | --- |
-| Virtual network | Dedicated host-only VMware network |
-| `DC-01` IP address | Static IP on the lab subnet |
-| `WIN10-01` DNS server | IP address of `DC-01` |
-| `WIN10-02` network | Same lab subnet as the other VMs |
+1. Connect all three VMs to the same dedicated host-only VMware network.
+2. Assign `DC-01` a static IP address on the lab subnet. If VMware DHCP is enabled, choose an address outside the DHCP pool.
+3. Set the DNS server on `WIN10-01` to the IP address of `DC-01` before joining the domain.
+4. Take a clean snapshot of the server before starting the deployment.
 
-Connect all three VMs to the same virtual network. If VMware DHCP is enabled, assign the server a static address outside the DHCP pool. Use the lab network for the assessment workstation and keep it in a workgroup.
+Keep Microsoft Defender and Windows Firewall enabled. Scope any required inbound firewall rules to the lab subnet.
 
-## Domain Information
+## Download the Project
 
-| Setting | Value |
-| --- | --- |
-| DNS domain | `cyber.local` |
-| NetBIOS name | `CYBER` |
-| Domain controller | `DC-01` |
-| Domain workstation | `WIN10-01` |
+Download the [repository ZIP](https://github.com/bex2030/AD-Home-Lab/archive/refs/heads/main.zip) on the host and copy it to the Windows Server desktop. If the Windows Server VM has internet access during setup, you can also download it directly using PowerShell:
+
+```powershell
+Invoke-WebRequest -Uri "https://github.com/bex2030/AD-Home-Lab/archive/refs/heads/main.zip" -OutFile "$env:USERPROFILE\Desktop\AD-Home-Lab.zip"
+```
+
+On the Windows Server VM:
+
+1. Right-click `AD-Home-Lab.zip` and select **Extract All**.
+2. Open the extracted folder and locate `0-Rename-Server.ps1`.
+3. Copy the full path of the folder that contains the script.
+4. Open **Windows PowerShell as Administrator** and change to that folder:
+
+```powershell
+Set-Location "PASTE_THE_EXTRACTED_FOLDER_PATH_HERE"
+```
+
+The extracted project also contains the `Wordlists` folder with `default_credentials.txt`, `users.txt`, and `passwords.txt`.
+
+## Deployment
+
+Run the following scripts on the **Windows Server VM**.
+
+### 1. Rename the Server
+
+```powershell
+.\0-Rename-Server.ps1
+```
+
+This script renames the server to `DC-01` and restarts it. After Windows starts again, sign in, reopen PowerShell as Administrator, and return to the extracted folder.
+
+### 2. Install Active Directory Domain Services
+
+```powershell
+.\01-Install-ADDS.ps1
+```
+
+This script installs Active Directory Domain Services and creates `cyber.local`. After the restart, sign in with the domain administrator account, reopen PowerShell as Administrator, and return to the extracted folder.
+
+### 3. Create Directory Objects and SMB Shares
+
+Run each command individually in the order shown. Check the output of each script before continuing.
+
+| Order | PowerShell Command | Purpose |
+| --- | --- | --- |
+| 1 | `.\02-Create-OUs.ps1` | Create the organizational units. |
+| 2 | `.\03-Create-Users.ps1` | Create the lab domain users. |
+| 3 | `.\04-Create-Groups.ps1` | Create the department security groups. |
+| 4 | `.\05-Create-ServiceAccounts.ps1` | Create the `iis_server` service account. |
+| 5 | `.\06-Register-SPNs.ps1` | Register the service principal names. |
+| 6 | `.\07-Add-GroupMembers.ps1` | Assign group memberships. |
+| 7 | `.\08-Create-SMB-Shares.ps1` | Create the department SMB shares. |
 
 ## Windows 10 Workstation Setup
 
-### WIN10-01
+### WIN10-01 — Domain Workstation
 
 1. Set the computer name to `WIN10-01`.
-2. Set the network adapter's DNS server to the IP address of `DC-01`.
-3. Open **System Properties** by running `sysdm.cpl`.
-4. Select **Computer Name → Change**.
-5. Select **Domain** and enter `cyber.local`.
-6. Use an account authorized to join computers to the domain.
-7. Restart the VM and verify that a lab domain user can sign in.
+2. Configure the network adapter to use `DC-01` for DNS.
+3. Run `sysdm.cpl` to open **System Properties**.
+4. Select **Computer Name → Change → Domain** and enter `cyber.local`.
+5. Enter the credentials of an account authorized to join computers to the domain.
+6. Restart the VM. Select **Other user** at sign-in and sign in with a lab domain account.
 
-### WIN10-02
+### WIN10-02 — Standalone Workstation
 
 1. Set the computer name to `WIN10-02`.
-2. Connect it to the same virtual network as `DC-01` and `WIN10-01`.
+2. Connect it to the same isolated virtual network as `DC-01` and `WIN10-01`.
 3. Keep it in a workgroup and sign in with a local Windows account.
+
+## Verify the Deployment
+
+| Machine | Verification |
+| --- | --- |
+| `DC-01` | Open **Active Directory Users and Computers** and confirm that the domain, OUs, users, and groups exist. |
+| `DC-01` | Open **Computer Management → Shared Folders → Shares** and confirm that the department shares exist. |
+| `WIN10-01` | Confirm that the workstation belongs to `cyber.local` and that a lab domain user can sign in. |
+| `WIN10-02` | Confirm that the workstation remains in a workgroup and is connected to the lab network. |
+
+If the domain join fails, verify that `WIN10-01` uses the IP address of `DC-01` for DNS and that both VMs are connected to the same virtual network.
 
 ## Active Directory Structure
 
@@ -187,23 +153,13 @@ Connect all three VMs to the same virtual network. If VMware DHCP is enabled, as
 | `KSA / Users` | `ahmed`, `faris`, `mohamed`, `waleed`, `osama` |
 | `KSA / Groups` | `GG_IT`, `GG_HR`, `GG_Cyber`, `GG_Management` |
 | `KSA / Service Accounts` | `iis_server` |
-| `KSA / Workstations` | `WIN10-01` after the domain join and placement in this OU |
+| `KSA / Workstations` | `WIN10-01` after the computer object is moved into this OU |
 
 ## Services
 
 ### Active Directory and DNS
 
-`DC-01` provides directory and DNS services for `cyber.local`. Use **Active Directory Users and Computers** to review the users, organizational units, and group memberships created by the scripts.
-
-### IIS
-
-| Setting | Value |
-| --- | --- |
-| Lab website | `CyberLab` |
-| Port | `80` |
-| Lab service account | `CYBER\iis_server` |
-
-The deployment sequence registers the HTTP SPN. If you configure the optional IIS website, verify its binding and application pool identity separately.
+`DC-01` provides directory services and DNS for `cyber.local`.
 
 ### SMB File Shares
 
@@ -214,33 +170,39 @@ The deployment sequence registers the HTTP SPN. If you configure the optional II
 | `Cyber` | `GG_Cyber` |
 | `Management` | `GG_Management` |
 
-The IT share contains `support_notes.txt`. The `ahmed` account has read access to the share as part of the lab scenario.
+The `IT` share contains `support_notes.txt`. The lab grants `ahmed` read access to this share.
 
-## Lab Scenario
+### IIS
 
-The scenario begins with `ahmed`, a low-privileged domain user. The IT support note illustrates how sensitive information can be exposed through an SMB share. Password reuse involving `faris` increases the impact because `faris` belongs to `GG_IT`, which is nested in `Domain Admins` in the lab.
+| Setting | Value |
+| --- | --- |
+| Optional website | `CyberLab` |
+| Port | `80` |
+| Service account | `CYBER\iis_server` |
 
-The Kerberos scenarios focus on two separate account configurations. `iis_server` is a service account with an HTTP SPN, and `osama` is the user account configured without Kerberos pre-authentication.
+The deployment scripts register the HTTP SPN. If you provision the optional IIS website, verify the site binding and application pool identity separately.
 
-## Attack Scenarios
+## Lab Scenarios
 
-| Scenario | Lab Example | What It Demonstrates |
-| --- | --- | --- |
-| SMB Enumeration | `ahmed` and the `IT` share | How a low-privileged account can have access to sensitive files. |
-| Password Spraying and Password Reuse | `ahmed` and `faris` | How a reused password can expose an account with greater privileges. |
-| Nested Group Privileges | `faris`, `GG_IT`, and `Domain Admins` | How group nesting gives a user effective administrative privileges. |
-| Kerberoasting | `iis_server` | Why weak passwords on accounts with SPNs create risk from offline password guessing. |
-| AS-REP Roasting | `osama` | Why Kerberos pre-authentication should be required for user accounts. |
-| BloodHound Analysis | `faris` and `GG_IT` | How a membership graph shows direct and inherited privileges. |
+### 1. SMB Enumeration and Credential Exposure
 
-## Defensive Concepts
+`ahmed` is a low-privileged domain user with read access to the `IT` share. The `support_notes.txt` file illustrates how account information can be exposed through shared files. The scenario highlights the importance of reviewing both SMB share and NTFS permissions.
 
-- Review both SMB share permissions and NTFS permissions.
-- Keep credentials out of shared documents and use unique passwords.
-- Audit nested group memberships that grant administrative access.
-- Use managed service accounts where supported.
-- Require Kerberos pre-authentication and review any exceptions.
-- Review Windows security logs for authentication and group membership changes.
+### 2. Password Spraying and Nested Group Privileges
+
+The password spraying scenario illustrates the effect of password reuse between `ahmed` and `faris`. The impact is greater for `faris` because the account belongs to `GG_IT`, which is nested in `Domain Admins`. The group relationship gives `faris` effective administrative privileges.
+
+### 3. Kerberoasting
+
+`iis_server` is a service account with an HTTP SPN. This scenario illustrates why a weak service account password is vulnerable to offline guessing. A group managed service account is a mitigation where supported.
+
+### 4. AS-REP Roasting
+
+The `osama` account is configured without Kerberos pre-authentication for this scenario. The example illustrates why pre-authentication should be required and why exceptions should be reviewed.
+
+### 5. BloodHound Analysis
+
+BloodHound visualizes the relationship between `faris`, `GG_IT`, and `Domain Admins`. The graph shows how nested membership grants privileges beyond the groups assigned directly to a user.
 
 ## Tools Used
 
@@ -251,21 +213,9 @@ The Kerberos scenarios focus on two separate account configurations. `iis_server
 - Windows Event Viewer
 - BloodHound
 
-## Learning Outcomes
-
-- Deploy an Active Directory domain using PowerShell.
-- Join a Windows workstation to a domain and verify DNS and sign-in.
-- Review SMB share access and identify excessive permissions.
-- Explain the security impact of nested Active Directory groups.
-- Identify risky service account and Kerberos configurations.
-
-## Future Improvements
-
-- Add Windows event log examples for the lab scenarios.
-- Document the original configuration and the results after remediation.
-- Add deployment and validation screenshots.
-
 ## Screenshots
+
+Save the documentation images in the `Screenshots` directory using the filenames below.
 
 ### Active Directory Users and Computers
 
@@ -306,8 +256,6 @@ The Kerberos scenarios focus on two separate account configurations. `iis_server
 ## Author
 
 **Osama Aljohani**
-
-### Certifications
 
 - eCPPTv3
 - eWPTXv3
