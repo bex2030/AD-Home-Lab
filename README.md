@@ -215,8 +215,6 @@ BloodHound visualizes the relationship between `faris`, `GG_IT`, and `Domain Adm
 
 ## Screenshots
 
-Save the documentation images in the `Screenshots` directory using the filenames below.
-
 ### Active Directory Users and Computers
 
 ![ADUC](Screenshots/aduc.png)
