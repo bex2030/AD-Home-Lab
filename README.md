@@ -233,6 +233,10 @@ PowerView is optional. The deployment scripts run independently of it. Its avail
 
 ![ADUC](Screenshots/aduc.png)
 
+### PowerView — Domain User Listing
+
+![PowerView listing domain users in the AD home lab](Screenshots/powerview-domain-users.png)
+
 ### SMB Enumeration
 
 ![SMB Enumeration](Screenshots/smb-enumeration.png)
