@@ -6,7 +6,7 @@ Build a Windows-based Active Directory home lab to practice deploying and admini
 
 ## Overview
 
-AD-Home-Lab uses PowerShell scripts to deploy the `cyber.local` domain on Windows Server 2022. The environment includes one domain-joined Windows 10 workstation and one standalone Windows 10 workstation for lab assessments.
+AD-Home-Lab uses PowerShell scripts to deploy the `cyber.local` domain on Windows Server 2022. The lab includes two Windows 10 VMs. One joins the domain, and the other remains a standalone assessment workstation.
 
 The project covers Active Directory users, groups, organizational units, SMB shares, and Kerberos service accounts. The scenarios illustrate credential exposure, password reuse, inherited administrative privileges, Kerberoasting, and AS-REP Roasting. BloodHound visualizes the directory relationships behind those privileges.
 
@@ -46,7 +46,7 @@ The project covers Active Directory users, groups, organizational units, SMB sha
 
 ## Hardware Requirements
 
-The reference hypervisor is **VMware Workstation Pro**. A host with 16 GB of RAM and an SSD is a starting point for running the three VMs. Allow enough disk space for the virtual disks and snapshots.
+The lab uses **VMware Workstation Pro**. A host with 16 GB of RAM and an SSD is a starting point for running all three VMs. Allow space for the virtual disks and snapshots.
 
 | Machine | vCPU | RAM | Virtual Disk |
 | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ The reference hypervisor is **VMware Workstation Pro**. A host with 16 GB of RAM
 ## Network Configuration
 
 1. Connect all three VMs to the same dedicated host-only VMware network.
-2. Assign `DC-01` a static IP address on the lab subnet. If VMware DHCP is enabled, choose an address outside the DHCP pool.
+2. Assign `DC-01` a static IP address on the lab subnet. If VMware DHCP is enabled, choose an address outside its DHCP pool.
 3. Set the DNS server on `WIN10-01` to the IP address of `DC-01` before joining the domain.
 4. Take a clean snapshot of the server before starting the deployment.
 
@@ -65,27 +65,35 @@ Keep Microsoft Defender and Windows Firewall enabled. Scope any required inbound
 
 ## Download the Project
 
-On the **Windows Server VM**, open **Windows PowerShell as Administrator** and run each step in order.
+On the **Windows Server VM**, open **Windows PowerShell as Administrator** and complete the steps below.
 
-### 1. Download the ZIP file
+### 1. Download the ZIP File
+
+If the server VM has internet access, run:
 
 ```powershell
 iwr "https://github.com/bex2030/AD-Home-Lab/archive/refs/heads/main.zip" -OutFile "$HOME\Desktop\AD-Home-Lab.zip"
 ```
 
-### 2. Extract the ZIP file to the desktop
+If the server VM is offline, [download the ZIP](https://github.com/bex2030/AD-Home-Lab/archive/refs/heads/main.zip) on your host machine and copy it to the server desktop as `AD-Home-Lab.zip`. Then continue to Step 2.
+
+### 2. Extract the ZIP File to the Desktop
 
 ```powershell
 Expand-Archive -Path "$HOME\Desktop\AD-Home-Lab.zip" -DestinationPath "$HOME\Desktop"
 ```
 
-### 3. Open the extracted project folder in PowerShell
+### 3. Open the Extracted Project Folder in PowerShell
 
 ```powershell
 cd "$HOME\Desktop\AD-Home-Lab-main"
 ```
 
-Run `dir` and confirm that `0-Rename-Server.ps1` is listed. Then continue to [Deployment](#deployment).
+Run `dir` to list the files. When you see `0-Rename-Server.ps1`, continue to [Deployment](#deployment).
+
+## Deployment
+
+Run the following scripts on the **Windows Server VM** from an elevated PowerShell session.
 
 ### 1. Rename the Server
 
@@ -93,7 +101,7 @@ Run `dir` and confirm that `0-Rename-Server.ps1` is listed. Then continue to [De
 .\0-Rename-Server.ps1
 ```
 
-This script renames the server to `DC-01` and restarts it. After Windows starts again, sign in, reopen PowerShell as Administrator, and return to the extracted folder.
+The script renames the server to `DC-01` and restarts it. After the restart, sign in, reopen PowerShell as Administrator, and return to the extracted project folder.
 
 ### 2. Install Active Directory Domain Services
 
@@ -101,11 +109,11 @@ This script renames the server to `DC-01` and restarts it. After Windows starts 
 .\01-Install-ADDS.ps1
 ```
 
-This script installs Active Directory Domain Services and creates `cyber.local`. After the restart, sign in with the domain administrator account, reopen PowerShell as Administrator, and return to the extracted folder.
+The script installs Active Directory Domain Services and creates `cyber.local`. After the server restarts, sign in with the domain administrator account, reopen PowerShell as Administrator, and return to the extracted project folder.
 
 ### 3. Create Directory Objects and SMB Shares
 
-Run each command individually in the order shown. Check the output of each script before continuing.
+Run each command individually in the order shown. Check that each script completes successfully before continuing.
 
 | Order | PowerShell Command | Purpose |
 | --- | --- | --- |
@@ -122,11 +130,11 @@ Run each command individually in the order shown. Check the output of each scrip
 ### WIN10-01 — Domain Workstation
 
 1. Set the computer name to `WIN10-01`.
-2. Configure the network adapter to use `DC-01` for DNS.
+2. Set the network adapter's DNS server to the IP address of `DC-01`.
 3. Run `sysdm.cpl` to open **System Properties**.
-4. Select **Computer Name → Change → Domain** and enter `cyber.local`.
-5. Enter the credentials of an account authorized to join computers to the domain.
-6. Restart the VM. Select **Other user** at sign-in and sign in with a lab domain account.
+4. Open the **Computer Name** tab, select **Change**, and choose **Domain**.
+5. Enter `cyber.local`, then provide the credentials of an account authorized to join computers to the domain.
+6. Restart the VM. At the sign-in screen, select **Other user** and sign in with a lab domain account.
 
 ### WIN10-02 — Standalone Workstation
 
@@ -143,7 +151,7 @@ Run each command individually in the order shown. Check the output of each scrip
 | `WIN10-01` | Confirm that the workstation belongs to `cyber.local` and that a lab domain user can sign in. |
 | `WIN10-02` | Confirm that the workstation remains in a workgroup and is connected to the lab network. |
 
-If the domain join fails, verify that `WIN10-01` uses the IP address of `DC-01` for DNS and that both VMs are connected to the same virtual network.
+If the domain join fails, verify that `WIN10-01` uses `DC-01` for DNS and that both VMs are connected to the same virtual network.
 
 ## Active Directory Structure
 
@@ -158,7 +166,7 @@ If the domain join fails, verify that `WIN10-01` uses the IP address of `DC-01` 
 
 ### Active Directory and DNS
 
-`DC-01` provides directory services and DNS for `cyber.local`.
+`DC-01` provides directory and DNS services for `cyber.local`.
 
 ### SMB File Shares
 
@@ -185,23 +193,23 @@ The deployment scripts register the HTTP SPN. If you provision the optional IIS 
 
 ### 1. SMB Enumeration and Credential Exposure
 
-`ahmed` is a low-privileged domain user with read access to the `IT` share. The `support_notes.txt` file illustrates how account information can be exposed through shared files. The scenario highlights the importance of reviewing both SMB share and NTFS permissions.
+`ahmed` is a low-privileged domain user with read access to the `IT` share. The `support_notes.txt` file illustrates how shared files can expose sensitive account information. Review both SMB share permissions and NTFS permissions to determine effective access.
 
 ### 2. Password Spraying and Nested Group Privileges
 
-The password spraying scenario illustrates the effect of password reuse between `ahmed` and `faris`. The impact is greater for `faris` because the account belongs to `GG_IT`, which is nested in `Domain Admins`. The group relationship gives `faris` effective administrative privileges.
+The scenario illustrates the risk of password reuse between `ahmed` and `faris`. The impact is greater for `faris` because the account belongs to `GG_IT`, which is nested in `Domain Admins`. This relationship gives `faris` effective domain administrative privileges.
 
 ### 3. Kerberoasting
 
-`iis_server` is a service account with an HTTP SPN. This scenario illustrates why a weak service account password is vulnerable to offline guessing. A group managed service account is a mitigation where supported.
+`iis_server` is a service account with an HTTP SPN. The scenario illustrates why weak service account passwords are susceptible to offline guessing. A group managed service account can reduce this risk where supported.
 
 ### 4. AS-REP Roasting
 
-The `osama` account is configured without Kerberos pre-authentication for this scenario. The example illustrates why pre-authentication should be required and why exceptions should be reviewed.
+The lab configures `osama` without Kerberos pre-authentication to illustrate the risk of this setting. Require pre-authentication for user accounts and review any exceptions.
 
 ### 5. BloodHound Analysis
 
-BloodHound visualizes the relationship between `faris`, `GG_IT`, and `Domain Admins`. The graph shows how nested membership grants privileges beyond the groups assigned directly to a user.
+BloodHound visualizes the relationship between `faris`, `GG_IT`, and `Domain Admins`. The graph shows how nested group membership grants administrative privileges indirectly.
 
 ## Tools Used
 
@@ -210,7 +218,14 @@ BloodHound visualizes the relationship between `faris`, `GG_IT`, and `Domain Adm
 - Windows PowerShell
 - Active Directory Users and Computers
 - Windows Event Viewer
-- BloodHound
+- BloodHound for visualizing directory relationships and inherited privileges
+- [PowerView](tools/PowerView.ps1) for reviewing Active Directory users, groups, and permissions
+
+### PowerView
+
+PowerView is a third-party script from the [PowerSploit project](https://github.com/PowerShellMafia/PowerSploit). The project ZIP includes [`tools/PowerView.ps1`](tools/PowerView.ps1) and the [original PowerSploit license](tools/PowerSploit-LICENSE.txt).
+
+PowerView is optional. The deployment scripts run independently of it. Its availability in a PowerShell session depends on the workstation's script policy and endpoint protection. Directory queries also depend on connectivity to the domain controller and the permissions of the account used.
 
 ## Screenshots
 
@@ -237,8 +252,6 @@ BloodHound visualizes the relationship between `faris`, `GG_IT`, and `Domain Adm
 ### BloodHound
 
 ![BloodHound](Screenshots/bloodhound.png)
-
-
 
 ## Author
 
