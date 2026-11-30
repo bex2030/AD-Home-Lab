@@ -239,17 +239,7 @@ BloodHound visualizes the relationship between `faris`, `GG_IT`, and `Domain Adm
 
 ![BloodHound](Screenshots/bloodhound.png)
 
-### IIS Website
 
-![IIS](Screenshots/iis.png)
-
-### Domain Join
-
-![Domain Join](Screenshots/domainjoin.png)
-
-### Windows Attack Machine
-
-![Windows Attack Machine](Screenshots/windows-attacker.png)
 
 ## Author
 
