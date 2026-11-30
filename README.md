@@ -65,22 +65,27 @@ Keep Microsoft Defender and Windows Firewall enabled. Scope any required inbound
 
 ## Download the Project
 
-On the **Windows Server VM**, open **Windows PowerShell as Administrator** and run these commands in order:
+On the **Windows Server VM**, open **Windows PowerShell as Administrator** and run each step in order.
+
+### 1. Download the ZIP file
 
 ```powershell
-iwr https://github.com/bex2030/AD-Home-Lab/archive/refs/heads/main.zip -OutFile "$HOME\Desktop\AD-Home-Lab.zip"
-Expand-Archive "$HOME\Desktop\AD-Home-Lab.zip" -DestinationPath "$HOME\Desktop"
+iwr "https://github.com/bex2030/AD-Home-Lab/archive/refs/heads/main.zip" -OutFile "$HOME\Desktop\AD-Home-Lab.zip"
+```
+
+### 2. Extract the ZIP file to the desktop
+
+```powershell
+Expand-Archive -Path "$HOME\Desktop\AD-Home-Lab.zip" -DestinationPath "$HOME\Desktop"
+```
+
+### 3. Open the extracted project folder in PowerShell
+
+```powershell
 cd "$HOME\Desktop\AD-Home-Lab-main"
 ```
 
-Run `dir` and confirm that `0-Rename-Server.ps1` appears in the list. Then continue to [Deployment](#deployment).
-
-If the server VM has no internet access, [download the ZIP](https://github.com/bex2030/AD-Home-Lab/archive/refs/heads/main.zip) on your host machine, copy it to the server desktop as `AD-Home-Lab.zip`, and run the last two commands.
-The extracted project also contains the `Wordlists` folder with `default_credentials.txt`, `users.txt`, and `passwords.txt`.
-
-## Deployment
-
-Run the following scripts on the **Windows Server VM**.
+Run `dir` and confirm that `0-Rename-Server.ps1` is listed. Then continue to [Deployment](#deployment).
 
 ### 1. Rename the Server
 
