@@ -65,23 +65,17 @@ Keep Microsoft Defender and Windows Firewall enabled. Scope any required inbound
 
 ## Download the Project
 
-Download the [repository ZIP](https://github.com/bex2030/AD-Home-Lab/archive/refs/heads/main.zip) on the host and copy it to the Windows Server desktop. If the Windows Server VM has internet access during setup, you can also download it directly using PowerShell:
+On the **Windows Server VM**, open **Windows PowerShell as Administrator** and run these commands in order:
 
 ```powershell
-Invoke-WebRequest -Uri "https://github.com/bex2030/AD-Home-Lab/archive/refs/heads/main.zip" -OutFile "$env:USERPROFILE\Desktop\AD-Home-Lab.zip"
+iwr https://github.com/bex2030/AD-Home-Lab/archive/refs/heads/main.zip -OutFile "$HOME\Desktop\AD-Home-Lab.zip"
+Expand-Archive "$HOME\Desktop\AD-Home-Lab.zip" -DestinationPath "$HOME\Desktop"
+cd "$HOME\Desktop\AD-Home-Lab-main"
 ```
 
-On the Windows Server VM:
+Run `dir` and confirm that `0-Rename-Server.ps1` appears in the list. Then continue to [Deployment](#deployment).
 
-1. Right-click `AD-Home-Lab.zip` and select **Extract All**.
-2. Open the extracted folder and locate `0-Rename-Server.ps1`.
-3. Copy the full path of the folder that contains the script.
-4. Open **Windows PowerShell as Administrator** and change to that folder:
-
-```powershell
-Set-Location "PASTE_THE_EXTRACTED_FOLDER_PATH_HERE"
-```
-
+If the server VM has no internet access, [download the ZIP](https://github.com/bex2030/AD-Home-Lab/archive/refs/heads/main.zip) on your host machine, copy it to the server desktop as `AD-Home-Lab.zip`, and run the last two commands.
 The extracted project also contains the `Wordlists` folder with `default_credentials.txt`, `users.txt`, and `passwords.txt`.
 
 ## Deployment
